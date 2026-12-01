@@ -122,9 +122,29 @@ Configuring JWT in Project :
                     <artifactId>jjwt-jackson</artifactId>
                     <version>0.12.6</version>
                     <scope>runtime</scope>
+                </dependency>
 
     2.  Create Jwt Service in Service package.
         In this service, there are two methods,
             1. Create a Token -> refer JwtService for creating a token
             2. Verify the Token -> refer JwtService for verifying a token
             3. Tested this token in Test
+
+Spring Security implementation flow :
+    1. User Entity - Create User entity and implement UserDetails with fields id, username, email, password, role and authorities
+    2. User Repository - Create UserRepository interface and extend it with JpaRepository<User, Long> and add method Optional<User> findByUsername(String username)
+    3. MyUserUserDetailsService - Create MyUserDetailsService interface and implement it with method UserDetailsService loadUserByUsername(String username)
+    4. MyUserUserDetailsServiceImpl - Create MyUserDetailsServiceImpl class and implement loadUserByUsername() method to fetch user from DB using UserRepository and return UserDetails object
+    5. WebSecurityConfig - Create WebSecurityConfig class and add @EnableWebSecurity annotation, create SecurityFilterChain Bean, AuthenticationManager Bean and PasswordEncoder Bean and disable CSRF and make sessionManagement STATELESS , add .requestMatchers() for public endpoints and .authenticated() for secured endpoints
+    6. Add JWT dependencies in pom.xml
+    7. JwtService - Create JwtService interface and implement methods to generate JWT token and extract userId from JWT token
+    8. JwtServiceImpl - Create JwtServiceImpl class and implement methods to generate JWT token using Jwts.builder()and get userId from JWT token using Jwts.parser() using claims
+
+    File creation flow :
+        1. User Entity - to create user
+        2. User Repository - to store and fetch user from DB
+        3. MyUserUserDetailsService - to load user details from DB and to implement it with method UserDetailsService loadUserByUsername(String username)
+        4. MyUserUserDetailsServiceImpl - to implement loadUserByUsername() method to fetch user from DB using UserRepository and return UserDetails object
+        5. WebSecurityConfig - to configure security filter chain and authentication manager
+        6. JwtService - to generate and validate JWT token
+        7. JwtServiceImpl - to implement methods to generate and validate JWT token

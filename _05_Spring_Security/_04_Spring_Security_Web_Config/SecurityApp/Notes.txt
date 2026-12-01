@@ -141,3 +141,17 @@ Configuring our project to add our service to userdata that we got from DB :
                     Your app is designed for REST APIs
                     No server session
                     Authentication should be done using JWT tokens
+
+Spring Security implementation flow :
+    1. User Entity - Create User entity and implement UserDetails with fields id, username, email, password, role and authorities
+    2. User Repository - Create UserRepository interface and extend it with JpaRepository<User, Long> and add method Optional<User> findByUsername(String username)
+    3. MyUserUserDetailsService - Create MyUserDetailsService interface and implement it with method UserDetailsService loadUserByUsername(String username)
+    4. MyUserUserDetailsServiceImpl - Create MyUserDetailsServiceImpl class and implement loadUserByUsername() method to fetch user from DB using UserRepository and return UserDetails object
+    5. WebSecurityConfig - Create WebSecurityConfig class and add @EnableWebSecurity annotation, create SecurityFilterChain Bean, AuthenticationManager Bean and PasswordEncoder Bean and disable CSRF and make sessionManagement STATELESS , add .requestMatchers() for public endpoints and .authenticated() for secured endpoints
+
+    File creation flow :
+        1. User Entity - to create user
+        2. User Repository - to store and fetch user from DB
+        3. MyUserUserDetailsService - to load user details from DB and to implement it with method UserDetailsService loadUserByUsername(String username)
+        4. MyUserUserDetailsServiceImpl - to implement loadUserByUsername() method to fetch user from DB using UserRepository and return UserDetails object
+        5. WebSecurityConfig - to configure security filter chain and authentication manager

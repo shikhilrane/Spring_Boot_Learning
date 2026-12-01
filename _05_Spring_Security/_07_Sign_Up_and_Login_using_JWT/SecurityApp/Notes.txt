@@ -12,6 +12,34 @@ Signup ->
 
     FLOW : AuthController -> SignUpDto -> User Entity -> UserRepository -> Saved in DB -> returned as UserDto
 
+    SIGNUP FLOW (User Registration)
+        ----------------------------------
+            Flow :
+                    Client
+                      ↓
+                    AuthController (signup flow)
+                      ↓
+                    AuthService
+                      ↓
+                    AuthServiceImpl
+                      ↓
+                    UserRepository
+                      ↓
+                    Database
+
+            File to File Explanation:
+                1. AuthController
+                    /signup API receives SignUpDto from the client.
+                2. AuthService
+                    Controller calls the AuthService interface method.
+                3. AuthServiceImpl
+                    - Encodes the password
+                    - Creates the User entity
+                4. UserRepository
+                    save(user) method stores the user in the database.
+                5. Database
+                    User is permanently stored.
+
 Login ->
     10. Created api in AuthController to Login user
     11. It will take LoginDto (email, password) in @RequestBody as input and also passed HttpServletRequest and HttpServletResponse to save cookie in user's browser
@@ -29,13 +57,110 @@ Login ->
 
     FLOW : AuthController -> LoginDto -> AuthenticationManager -> authenticate() -> UsernamePasswordAuthenticationToken() -> JwtService -> return token
 
-Creating Spring Security Environment :
-    1. Add Spring Security Dependencies
-    2. Create WebSecurityConfig class (all Spring Security Beans like PasswordEncoder Bean, AuthenticationManager Bean will be managed here)
-    3. Create implementation service interface for UserDetailsService
-    4. In Implementation of MyUserDetailsService class, Override method loadUserByUsername of UserDetailsService and use findByEmail() method from UserRepository (returns UserDetails)
-    5. Create JwtService Interface to create JWT Token, create JWT by using Jwts.builder()
-    6. Create AuthController to Signup and Login user
-    7. Create AuthService to authenticate user
+    LOGIN FLOW (JWT Token Generation)
+    ------------------------------------
+        Flow :
+                                                1. Authentication Check :
+                                                        Client
+                                                                ↓
+                                                        AuthController (login flow)
+                                                                ↓
+                                                        AuthService
+                                                                ↓
+                                                        AuthServiceImpl
+                                                                ↓
+                                                        AuthenticationManager
+                                                                ↓ delegates to implementation class of AuthenticationManager
+                                                        ProviderManager (Authentication authentication())
+                                                                ↓ delegates to
+                                                        AuthenticationProvider (DaoAuthenticationProvider here)
+                                                                ↓ delegates to
+                                                        UserDetailsService (loadUserByUsername())
+                                                                ↓ delegates to implementation class of UserDetailsService
+                                                        MyUserDetailsService
+                                                                ↓ delegates to implementation class of MyUserDetailsService
+                                                        MyUserDetailsServiceImpl (loads user from DB by using loadUserByUsername())
+                                                                ↓ loads user from DB by using
+                                                        UserRepository
+                                                                ↓
+                                                        Database
+                                                                ↓
+                        -----------------------------------------------------------------------------
+                        ↓                                                                           ↓
+               2.1. Authentication Fails :                                             2.2. Authentication Successful :
+               Login failed                                                                     AuthServiceImpl
+                                                                                                        ↓ calls
+                                                                                                JwtService
+                                                                                                        ↓ generates
+                                                                                                Access Token + Refresh Token
+                                                                                                        ↓ returns tokens to
+                                                                                                AuthController
+                                                                                                        ↓ returns response to
+                                                                                                Client
 
-    In-short : Spring Security Dependencies -> WebSecurityConfig -> Implementation UserDetailsService -> JwtService -> AuthController -> AuthService
+
+        File to File Explanation:
+            1. AuthController
+                Receives the login request from the client.
+            2. AuthService
+                Calls the loginUser() method.
+            3. AuthServiceImpl
+                Sends the authentication request to AuthenticationManager.
+            4. AuthenticationManager
+                Passes the request to its implementation, ProviderManager.
+            5. ProviderManager
+                Passes the request to AuthenticationProvider.
+            6. AuthenticationProvider (DaoAuthenticationProvider)
+                Uses UserDetailsService to load the user details
+                and checks the submitted password.
+            7. UserDetailsService
+                Defines the loadUserByUsername() method.
+                MyUserDetailsService provides its implementation.
+            8. MyUserDetailsService
+                Passes the request to MyUserDetailsServiceImpl.
+            9. MyUserDetailsServiceImpl
+                Uses UserRepository to get the user details.
+            10. UserRepository
+                Fetches the user record from the database.
+            11. Database
+                Returns the user record to UserRepository.
+            12. Authentication Fails
+                If the credentials are invalid, login fails.
+            13. Authentication Successful
+                If the credentials are valid, the authentication result
+                is returned to AuthServiceImpl.
+            14. JwtService
+                AuthServiceImpl calls JwtService to generate:
+                - Access Token
+                - Refresh Token
+            15. AuthController
+                Returns the token response to the client.
+            16. Client
+                Access Token → received in the response body
+                Refresh Token → received in the browser cookie
+
+
+Spring Security implementation flow :
+    1. User Entity - Create User entity and implement UserDetails with fields id, username, email, password, role and authorities
+    2. User Repository - Create UserRepository interface and extend it with JpaRepository<User, Long> and add method Optional<User> findByUsername(String username)
+    3. MyUserUserDetailsService - Create MyUserDetailsService interface and implement it with method UserDetailsService loadUserByUsername(String username)
+    4. MyUserUserDetailsServiceImpl - Create MyUserDetailsServiceImpl class and implement loadUserByUsername() method to fetch user from DB using UserRepository and return UserDetails object
+    5. WebSecurityConfig - Create WebSecurityConfig class and add @EnableWebSecurity annotation, create SecurityFilterChain Bean, AuthenticationManager Bean and PasswordEncoder Bean and disable CSRF and make sessionManagement STATELESS , add .requestMatchers() for public endpoints and .authenticated() for secured endpoints
+    6. Add JWT dependencies in pom.xml
+    7. JwtService - Create JwtService interface and implement methods to generate JWT token and extract userId from JWT token
+    8. JwtServiceImpl - Create JwtServiceImpl class and implement methods to generate JWT token using Jwts.builder()and get userId from JWT token using Jwts.parser() using claims
+    9. AuthController - Create AuthController class and add @RestController annotation, create /signup and /login endpoints to register and authenticate user
+    10. AuthService - Create AuthService interface and implement methods to register and authenticate user
+    11. AuthServiceImpl - Create AuthServiceImpl class and implement methods to register and authenticate user, use AuthenticationManager to authenticate user and generate JWT token using JwtService
+
+    File creation flow :
+        1. User Entity - to create user
+        2. User Repository - to store and fetch user from DB
+        3. MyUserUserDetailsService - to load user details from DB and to implement it with method UserDetailsService loadUserByUsername(String username)
+        4. MyUserUserDetailsServiceImpl - to implement loadUserByUsername() method to fetch user from DB using UserRepository and return UserDetails object
+        5. WebSecurityConfig - to configure security filter chain and authentication manager
+        6. JwtService - to generate and validate JWT token
+        7. JwtServiceImpl - to implement methods to generate and validate JWT token
+        8. AuthController - to handle signup and login requests
+        9. AuthService - to define methods for user registration and authentication
+        10. AuthServiceImpl - to implement methods for user registration and authentication

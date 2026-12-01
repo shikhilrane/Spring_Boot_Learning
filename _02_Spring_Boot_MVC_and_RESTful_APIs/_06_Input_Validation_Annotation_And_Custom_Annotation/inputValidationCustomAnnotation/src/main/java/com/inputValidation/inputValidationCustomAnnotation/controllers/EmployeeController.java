@@ -49,7 +49,13 @@ public class EmployeeController {
     // 4. Update Employee (PUT)
     @PutMapping(path = "/{employeeId}")
     public ResponseEntity<EmployeeDto> updateEmployeeByID(@RequestBody @Valid EmployeeDto employeeDto, @PathVariable (name = "employeeId") Long id){
-        return ResponseEntity.ok(employeeService.updateEmployeeByID(id, employeeDto)); // Calls the service method to update the employee and returns the updated result with 200 OK
+//        return ResponseEntity.ok(employeeService.updateEmployeeByID(id, employeeDto)); // Calls the service method to update the employee and returns the updated result with 200 OK
+        EmployeeDto updatedEmployeeByID = employeeService.updateEmployeeByID(id, employeeDto);
+        if (updatedEmployeeByID == null) {
+            return ResponseEntity.notFound().build();
+        }else {
+            return ResponseEntity.ok(updatedEmployeeByID);
+        }
     }
 
     // 5. Delete the Employee (DELETE)

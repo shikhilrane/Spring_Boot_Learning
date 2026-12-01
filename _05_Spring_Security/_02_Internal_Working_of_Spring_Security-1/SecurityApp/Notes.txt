@@ -47,8 +47,8 @@ Spring Security Internal Working :
             -----------------------------------------
             |   Filter 1 → For encoding             |
             |   Filter 2 → CORS                     |
-            |   Filter 3 → logging                  |             (Bean)
-            |   Filter 4 → DelegatingFilterProxy--->|----------> FilterChainProxy ---------->  springSecurityFilterChain
+            |   Filter 3 → logging                  |
+            |   Filter 4 → DelegatingFilterProxy--->|----------> FilterChainProxy (springSecurityFilterChain (bean))
             |   Filter 5 → Limit filter             |                                                    ↓
             -----------------------------------------                           ------------------------------------------------------
                                                                                 |   Filter 1 → SecurityContextPersistenceFilter      |

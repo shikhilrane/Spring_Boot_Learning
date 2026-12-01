@@ -26,7 +26,7 @@ Security Attacks :
                 2. Use Stateless Authentication (JWT) :
                     Make the application stateless by using JWT tokens for authentication.
                     Since JWTs are sent explicitly in request headers, CSRF attacks are not possible.
-        2. Cross-Site Scripting (XSS) :
+        2. Cross-Site Scripting (XSS) (Not Related to Spring Security) :
             1. Cross-Site Scripting (XSS) is a security attack in which an attacker injects malicious scripts into a website. When other users open the affected page, the script runs in their browser and can steal data, take over sessions, change website content, or perform other harmful actions.
                 Example :
                   An attacker stores the following script in a comment section:
@@ -39,7 +39,7 @@ Security Attacks :
                2. Output Encoding :
                    Encode all output before displaying it in the browser so that dangerous characters are treated as text, not code.
                    This prevents injected scripts from executing.
-        3. SQL Injection :
+        3. SQL Injection (Not Related to Spring Security) :
             1. SQL Injection is a type of security attack where an attacker injects malicious SQL code into an application’s input fields. This allows the attacker to change the intended SQL query and access, modify, or delete data in the database without authorization.
             2. Example:
                    Server query:
@@ -56,3 +56,7 @@ Security Attacks :
                 1. Use prepared statements and parameterized queries so user input is treated as data, not executable SQL.
                 2. Use ORM frameworks that abstract direct SQL queries and handle them safely.
                 3. Validate and sanitize all user inputs.
+
+Important :
+    1. jsessionid = session id means logged-in user
+    2. _csrf = authenticated user

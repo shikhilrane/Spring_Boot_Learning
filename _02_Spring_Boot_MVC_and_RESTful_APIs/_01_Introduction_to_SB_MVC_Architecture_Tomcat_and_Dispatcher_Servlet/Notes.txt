@@ -279,11 +279,11 @@ How does Web Server works :
                                                         HandlerMapping -> Which Controller?
                                                                        |
                                                                        v
-                                                             HttpMessageConverter
-                                                 (Serialization = Java Object → JSON using Jackson)
+                                                      HandlerAdapter -> Call Controller method
                                                                        |
                                                                        v
-                                                      HandlerAdapter -> Call Controller method
+                                                             HttpMessageConverter
+                                                 (Serialization = Java Object → JSON using Jackson)
                                                                        |
                                                                        v
                                                         Controller Method returns POJO/DTO
@@ -317,8 +317,8 @@ Flow of project -
      2. → Spring Security Filter Chain
      3. → DispatcherServlet handle karta hai
      4. → HandlerMapping (AutoConfiguration se create hota he), DispatcherServlet ko konse relevant controller ke pass request bhejni he wo batata he
-     5. → HttpMessageConverter (Serialization = Java Object → JSON and Deserialization = JSON → Java Object) jese ki jackson
-     6. → HandlerAdapter : DispatcherServlet ko controller method run karne me help karta hai. (e.g. getUsers() jo controller me hoti he)
+     5. → HandlerAdapter : DispatcherServlet ko controller method run karne me help karta hai. (e.g. getUsers() jo controller me hoti he)
+     6. → HttpMessageConverter (Serialization = Java Object → JSON and Deserialization = JSON → Java Object) jese ki jackson
      7. → Controller
      8. → Service
      9. → Repository

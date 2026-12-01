@@ -58,7 +58,7 @@ public class EmployeeService {
     public EmployeeDto updateEmployeeByID(Long id, EmployeeDto employeeDto) {
         boolean existByEmployeeID = isExistByEmployeeID(id);
         if (!existByEmployeeID) {
-            throw new RuntimeException("Employee with given ID NOT FOUND");
+            return null;
         }
         EmployeeEntity employeeEntity = modelMapper.map(employeeDto, EmployeeEntity.class); // Convert DTO to Entity
         employeeEntity.setId(id);                                                   // Set the correct ID

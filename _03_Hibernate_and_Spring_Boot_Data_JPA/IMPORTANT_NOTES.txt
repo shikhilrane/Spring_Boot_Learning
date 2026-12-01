@@ -63,3 +63,38 @@ Inverse Side :
     2. One to One : fetch = FetchType.LAZY
 
     3. One to Many : cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY
+
+
+Cascade — kab use karein?
+
+    Cascade ka matlab: **parent entity par operation karne se wahi operation related child par bhi apply ho.**
+
+    | Cascade Type | Kab zarurat hoti hai?                                                                                  |
+    | ------------ | ------------------------------------------------------------------------------------------------------ |
+    | `PERSIST`    | Parent save karte waqt naye child ko bhi save karna ho.                                                |
+    | `MERGE`      | Parent update/merge karte waqt child ke changes bhi merge karne ho.                                    |
+    | `REMOVE`     | Parent delete karte waqt child ko bhi delete karna ho. Sirf jab child ka lifecycle parent ke saath ho. |
+    | `REFRESH`    | Parent ko database se refresh karte waqt child ko bhi refresh karna ho. Rarely needed.                 |
+    | `DETACH`     | Parent ko persistence context se detach karte waqt child ko bhi detach karna ho. Rarely needed.        |
+    | `ALL`        | Jab `PERSIST`, `MERGE`, `REMOVE`, `REFRESH`, aur `DETACH` sabhi cascade karne chahiye.                 |
+
+    Rule: `CascadeType.ALL` tabhi lagao jab child ka lifecycle parent ke control mein ho. `ManyToMany` mein shared entities par `REMOVE`/`ALL` se bachna chahiye.
+
+orphanRemoval — `true` ya `false`?
+
+    true — Parent ke relationship se child remove karoge, toh child database se bhi delete hoga. Use jab child parent ke bina exist nahi karna chahiye.
+    false — Relationship se child remove karne par child automatically delete nahi hoga. Use jab child independently exist kar sakta ho.
+
+     Rule: `orphanRemoval` mainly `OneToOne` aur `OneToMany` ke liye hota hai.
+
+Fetch Type — `EAGER` ya `LAZY`?
+
+    EAGER — Entity load hote hi related entity bhi fetch karni hai; jab related data har baar zaroori ho.
+    LAZY — Related data tab fetch ho jab access karo; jab woh optional ya har use-case mein needed nahi ho.
+
+    Rule: Usually `LAZY` prefer karo, aur jis query mein related data chahiye usmein explicitly fetch karo—jaise `JOIN FETCH` ya `EntityGraph`. `EAGER` unnecessary data aur extra queries la sakta hai.
+
+Quick memory:
+    `cascade` = operations child tak propagate karna; (Sirf One-To-One (at owning) aur One-To-Many (at inverse) mein use hota hai)
+    `orphanRemoval` = relationship se nikle child ko delete karna; (Sirf One-To-One(at owning) aur One-To-Many (at inverse) mein use hota hai)
+    `fetch` = related data kab load karna. (Jyada tar LAZY hi use hota hai dono sides par chahe owning ho ya inverse side sab relationship mein usable hai)

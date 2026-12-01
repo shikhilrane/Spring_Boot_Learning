@@ -48,7 +48,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
 }
 
 /*
-    1. .getHeader() from incoming request
+    1. .getHeader() from incoming request (Authorization: Bearer <jwt token>)
     2. If header from incoming request is null or doesn't startsWith "Bearer ", then send request to next filter (i.e. to UsernamePasswordAuthenticationFilter)
     3. If got header, remove first 7 characters (i.e. "Bearer ") from the token
     4. Using jwtService.getUserIdFromToken(token), get the userIdFromToken from token
