@@ -3,36 +3,6 @@
                                                     SECURITY APP – SPRING SECURITY + JWT FLOW NOTES
                                                     ===============================================
 
-Spring Security implementation flow :
-    1. User Entity - Create User entity and implement UserDetails with fields id, username, email, password, role and authorities
-    2. User Repository - Create UserRepository interface and extend it with JpaRepository<User, Long> and add method Optional<User> findByUsername(String username)
-    3. UserDetailsService - Create MyUserDetailsService interface and implement it with method UserDetails loadUserByUsername(String username)
-    4. UserDetailsServiceImpl - Create MyUserDetailsServiceImpl class and implement loadUserByUsername() method to fetch user from DB using UserRepository and return UserDetails object
-    5. WebSecurityConfig - Create WebSecurityConfig class and add @EnableWebSecurity annotation, create SecurityFilterChain Bean, AuthenticationManager Bean and PasswordEncoder Bean and disable CSRF and make sessionManagement STATELESS , add .requestMatchers() for public endpoints and .authenticated() for secured endpoints
-    6. Add JWT dependencies in pom.xml
-    7. JwtService - Create JwtService interface and implement methods to generate JWT token and extract userId from JWT token
-    8. JwtServiceImpl - Create JwtServiceImpl class and implement methods to generate JWT token using Jwts.builder()and get userId from JWT token using Jwts.parser() using claims
-    9. AuthController - Create AuthController class and add @RestController annotation, create /signup and /login endpoints to register and authenticate user
-    10. AuthService - Create AuthService interface and implement methods to register and authenticate user
-    11. AuthServiceImpl - Create AuthServiceImpl class and implement methods to register and authenticate user, use AuthenticationManager to authenticate user and generate JWT token using JwtService
-    12. JwtRequestFilter - Create JwtRequestFilter class and extend it with OncePerRequestFilter, override doFilterInternal() method to extract JWT token from request header, validate it and set authentication in SecurityContextHolder
-    13. Add JwtRequestFilter in SecurityFilterChain before UsernamePasswordAuthenticationFilter
-
-    File creation flow :
-        1. User Entity - to create user
-        2. User Repository - to store and fetch user from DB
-        3. UserDetailsService - to load user details from DB
-        4. UserDetailsServiceImpl - to implement loadUserByUsername() method
-        5. WebSecurityConfig - to configure security filter chain and authentication manager
-        6. JwtService - to generate and validate JWT token
-        7. JwtServiceImpl - to implement methods to generate and validate JWT token
-        8. AuthController - to handle signup and login requests
-        9. AuthService - to define methods for user registration and authentication
-        10. AuthServiceImpl - to implement methods for user registration and authentication
-        11. JwtRequestFilter - to filter incoming requests and validate JWT token
-
-
-
     1. SIGNUP FLOW (User Registration)
     ----------------------------------
         Flow :
@@ -182,8 +152,48 @@ Spring Security implementation flow :
                 Returns a new Access Token to the client.
 
 
+    4. OAUTH2 FLOW
+            ---------------------
+            Flow of Program :
+                Client (Browser)
+                      ↓
+                GET /oauth2/authorization/google
+                      ↓
+                WebSecurityConfig
+                (SecurityFilterChain me oauth2Login enabled)
+                      ↓
+                Spring OAuth2 Internal Filters
+                (OAuth2LoginAuthenticationFilter etc.)
+                      ↓
+                Google Login Page
+                      ↓
+                GET /login/oauth2/code/google
+                      ↓
+                Spring OAuth2 Authentication Complete
+                      ↓
+                OAuth2SuccessHandler
+                (com.shikhilrane.shikhil.SecurityApp.handlers)
+                      ↓
+                MyUserDetailsServiceImpl
+                (getUserByEmail → check user in DB)
+                      ↓
+                UserRepository
+                (findByEmail / save user)
+                      ↓
+                Back to OAuth2SuccessHandler
+                      ↓
+                JwtService
+                (generateAccessToken / generateRefreshToken)
+                      ↓
+                Cookie added in Response
+                (refreshToken)
+                      ↓
+                Redirect → /home.html?token=accessToken
+                      ↓
+                Client (Browser)
 
-    4. PROTECTED API FLOW (JWT VALIDATION)
+
+    5. PROTECTED API FLOW (JWT VALIDATION)
     --------------------------------------
         Example API: /posts/{getUserById}
 
@@ -235,7 +245,6 @@ Spring Security implementation flow :
                 Interacts with the database.
 
 
-
     REAL WORLD REQUEST LIFECYCLE
     ----------------------------
         Login
@@ -249,3 +258,344 @@ Spring Security implementation flow :
         SecurityContext stores authentication
           ↓
         Controller executes the requested API
+
+
+
+
+Spring Security — Production Implementation Roadmap
+
+    Step 1. Foundation Setup
+
+        1. `User.java`
+            User entity create karo with id, username, email, password, role and account status.
+            `UserDetails` implement karo aur authorities return karne ke methods define karo.
+
+        2. `UserRepository.java`
+            `JpaRepository<User, Long>` extend karo.
+            `findByUsername()`, `findByEmail()` jaise database lookup methods add karo.
+
+        3. `Role.java`
+            Application roles define karo: USER, CREATOR, ADMIN.
+            Signup ke liye default USER role use karo.
+
+        4. `MyUserDetailsService.java`
+            UserDetailsService contract define karo.
+            `loadUserByUsername()` method declare karo.
+
+        5. `MyUserDetailsServiceImpl.java`**
+            `UserDetailsService` implement karo.
+            `UserRepository se user fetch karke UserDetails return karo.
+
+        6. `WebSecurityConfig.java`
+            `@EnableWebSecurity` aur `SecurityFilterChain` configure karo.
+            AuthenticationManager, PasswordEncoder, public/protected endpoints aur stateless security configure karo.
+
+    ---
+
+    Step 2. Signup and Login
+
+        **1. `SignupDto.java`**
+        - Signup ke required fields define karo: username, email, password.
+        - Client se role ya permissions accept mat karo.
+
+        **2. `LoginDto.java`**
+        - Login ke liye username/email aur password fields define karo.
+        - Bean Validation annotations add karo.
+
+        **3. `LoginResponseDto.java`**
+        - Login response mein access token aur required token metadata return karne ke fields define karo.
+        - Refresh token ko HttpOnly cookie mein deliver karo, response body mein expose mat karo.
+
+        **4. `AuthController.java`**
+        - `/signup` aur `/login` REST endpoints create karo.
+        - Request DTO receive karke corresponding AuthService methods call karo.
+
+        **5. `AuthService.java`**
+        - `registerUser()` aur `loginUser()` jaise methods define karo.
+        - Authentication business logic ka contract provide karo.
+
+        **6. `AuthServiceImpl.java`**
+        - Signup: existing user check, default USER role assign, password encode aur user save karo.
+        - Login: AuthenticationManager se credentials authenticate karo; successful authentication ke baad JWT generation aur session creation initiate karo.
+
+        **7. `PasswordEncoder`**
+        - BCrypt ya approved adaptive password encoder configure karo.
+        - Signup par password encode aur login par password verification ke liye use karo. (`WebSecurityConfig.java`)
+
+        **Important:** Signup par JWT generate nahi hoga. JWT successful login ke baad generate hoga.
+
+    ---
+
+    ## Step 3. JWT Service and JWT Request Filter
+
+        **1. `JwtService.java`**
+        - Access token aur refresh token generate karne ke methods define karo.
+        - Token validation, claims extraction aur user identity extraction ke methods define karo.
+
+        **2. `JwtServiceImpl.java`**
+        - Secure signing key ke saath JWT generate karo.
+        - Signature, expiration aur required claims validate karne ka logic implement karo.
+
+        **3. `JwtRequestFilter.java`**
+        - `OncePerRequestFilter` extend karo.
+        - Authorization header se Bearer token extract, validate aur authenticated user ka SecurityContext establish karo.
+
+        **4. `WebSecurityConfig.java`**
+        - `JwtRequestFilter` ko `UsernamePasswordAuthenticationFilter` se pehle register karo.
+        - Signup, login aur refresh jaise public endpoints ko JWT authentication se exempt rakho.
+
+        **5. `AuthServiceImpl.java`**
+        - Successful login ke baad JwtService se access aur refresh tokens generate karwao.
+        - Access token response aur refresh cookie delivery ke liye controller ko required data provide karo.
+
+    ---
+
+    ## Step 4. Session Management
+
+        **1. `Session.java`**
+        - User ID, refresh-token hash, createdAt, expiresAt, lastUsedAt aur revoked status store karo.
+        - Session ko User entity ke saath associate karo.
+
+        **2. `SessionRepository.java`**
+        - JpaRepository extend karo.
+        - User ke active sessions aur required session identifiers retrieve karne ke methods banao.
+
+        **3. `SessionService.java`**
+        - Create, validate, rotate aur revoke session methods define karo.
+        - Concurrent session management ke operations define karo.
+
+        **4. `SessionServiceImpl.java`**
+        - Login ke baad session create aur database mein save karo.
+        - Session limit, refresh-token hash verification, rotation aur revocation implement karo.
+
+        **5. `AuthServiceImpl.java`**
+        - Successful login ke baad SessionService call karo.
+        - Refresh aur logout operations mein bhi session lifecycle manage karo.
+
+    ---
+
+    ## Step 5. Refresh Token and Logout
+
+        **1. `AuthController.java`**
+        - `/refresh` aur `/logout` endpoints create karo.
+        - Refresh token cookie se read karo aur logout ke waqt cookie clear karo.
+
+        **2. `AuthService.java`**
+        - `refreshToken()` aur `logout()` methods define karo.
+        - Authentication service ke session operations ka contract provide karo.
+
+        **3. `AuthServiceImpl.java`**
+        - Refresh token aur active session validate karo.
+        - Valid request par new access token issue karo aur rotation policy ke according refresh token update karo.
+
+        **4. `JwtServiceImpl.java`**
+        - Refresh token ki signature, expiry aur token type validate karo.
+        - Access aur refresh token ke liye separate expiration configure karo.
+
+        **5. `SessionServiceImpl.java`**
+        - Refresh token ka stored hash verify karo.
+        - Rotation, reuse detection aur logout par session revocation implement karo.
+
+        **6. `application.yml`**
+        - Cookie-related environment configuration define karo.
+        - Production mein Secure, HttpOnly aur appropriate SameSite settings use karo.
+
+    ---
+
+    ## Step 6. Exception Handling and Logging
+
+        **1. `GlobalExceptionHandler.java`**
+        - `@RestControllerAdvice` ya `@ControllerAdvice` use karke application exceptions handle karo.
+        - Consistent error response aur appropriate HTTP status return karo.
+
+        **2. `SecurityExceptionHandler.java`**
+        - AuthenticationEntryPoint ke through 401 Unauthorized handle karo.
+        - AccessDeniedHandler ke through 403 Forbidden handle karo.
+
+        **3. `JwtRequestFilter.java`**
+        - Filter ke andar JWT validation exceptions handle karo.
+        - Required security error response return karne ke liye configured exception resolver/handler use karo.
+
+        **4. `LoggingFilter.java`**
+        - `OncePerRequestFilter` extend karke incoming request aur outgoing response logging implement karo.
+        - Passwords, Authorization headers, JWTs aur refresh tokens log mat karo.
+
+        **5. `WebSecurityConfig.java`**
+        - SecurityExceptionHandler configure karo.
+        - LoggingFilter ko JwtRequestFilter se pehle register karo, agar rejected requests bhi log karni hain.
+
+    ---
+
+    ## Step 7. Role and Permission-Based Authorization
+
+        **1. `Role.java`**
+        - USER, CREATOR aur ADMIN roles define karo.
+        - Role assignment aur role-based authorization ke liye enum provide karo.
+
+        **2. `Permission.java`**
+        - USER_VIEW, USER_CREATE, USER_UPDATE, USER_DELETE aur POST_VIEW, POST_CREATE, POST_UPDATE, POST_DELETE define karo.
+        - Application ke granular authorization rules represent karo.
+
+        **3. `Role_Permission.java`**
+        - Har role ke saath predefined permissions map karo.
+        - Permissions ko `SimpleGrantedAuthority` mein convert karo.
+
+        **4. `MyUserDetailsServiceImpl.java`**
+        - User ke role ke basis par authorities load karo.
+        - Role authority aur mapped permission authorities authentication ke saath provide karo.
+
+        **5. `WebSecurityConfig.java`**
+        - `hasRole()`, `hasAnyRole()` aur `hasAuthority()` use karke endpoint-level access rules configure karo.
+        - Overlapping matchers mein first-match behavior ka dhyan rakhte hue authorization logic define karo.
+
+    ---
+
+    ## Step 8. Method-Level Security and Post Ownership
+
+        **1. `WebSecurityConfig.java`**
+        - `@EnableMethodSecurity` enable karo.
+        - Method-level authorization activate karo.
+
+        **2. `PostController.java`**
+        - Create/update/delete endpoints par appropriate `@PreAuthorize` annotations lagao.
+        - Required permissions aur ownership checks enforce karo.
+
+        **3. `PostSecurity.java`**
+        - `isOwnerOfPost(postId)` method implement karo.
+        - Authenticated user ID aur post author ID compare karo; required ADMIN override policy bhi yahin enforce karo.
+
+        **4. `PostEntity.java`**
+        - User entity ke saath `@ManyToOne` relationship configure karo.
+        - Post author ko database mein associate karo.
+
+        **5. `PostServiceImpl.java`**
+        - Post create karte waqt authenticated principal se author retrieve karo.
+        - Update/delete operations ke liye business logic implement karo.
+
+        **6. `PostRepository.java`**
+        - Post save, find aur ownership-related database queries implement karo.
+        - Required post retrieval methods define karo.
+
+    ---
+
+    ## Step 9. Google OAuth2 Authentication
+
+        **1. `pom.xml`**
+        - Spring Security OAuth2 Client dependency add karo.
+
+        **2. Google Cloud Console**
+        - OAuth Client ID aur Client Secret create karo.
+        - Authorized redirect URI configure karo.
+
+        **3. `application.yml`**
+        - Google OAuth2 client configuration define karo.
+        - Client ID aur secret environment variables/secrets manager se read karo.
+
+        **4. `WebSecurityConfig.java`**
+        - `oauth2Login()` configure karo.
+        - OAuth2 success aur failure handlers register karo.
+
+        **5. `OAuth2SuccessHandler.java`**
+        - Successful Google authentication ke baad verified user information retrieve karo.
+        - Application user find/create karke JWT generate karo, session create karo aur secure frontend redirect handle karo.
+
+        **6. `UserRepository.java`**
+        - Existing OAuth2 account/user lookup ke methods provide karo.
+        - Account linking ke liye secure identity matching support karo.
+
+        **7. `JwtServiceImpl.java` and `SessionServiceImpl.java`**
+        - Successful OAuth2 authentication ke baad application tokens generate karo.
+        - User session create karke refresh-token lifecycle manage karo.
+
+    ---
+
+    ## Step 10. Security Testing
+
+        **1. `AuthControllerTest.java`**
+        - Signup, login, refresh aur logout endpoints test karo.
+        - Valid aur invalid request responses verify karo.
+
+        **2. `AuthServiceImplTest.java`**
+        - Password verification, duplicate signup aur authentication failure test karo.
+        - JWT generation sirf successful authentication ke baad ho, verify karo.
+
+        **3. `JwtServiceImplTest.java`**
+        - Valid, invalid, expired aur tampered JWT test karo.
+        - Access aur refresh token validation separately verify karo.
+
+        **4. `JwtRequestFilterTest.java`**
+        - Missing, malformed, expired aur valid Bearer token test karo.
+        - SecurityContext population verify karo.
+
+        **5. `SessionServiceImplTest.java`**
+        - Session creation, concurrent session limit, refresh rotation, reuse detection aur revocation test karo.
+
+        **6. `AuthorizationTest.java`**
+        - Different roles aur permissions ke access rules test karo.
+        - Post owner aur non-owner ke update/delete access verify karo.
+
+        **Tools:** JUnit, Mockito, Spring Security Test, MockMvc.
+
+    ---
+
+    ## Step 11. Production Security Configuration
+
+        **1. `application-prod.yml`**
+        - Production database, HTTPS-related configuration, cookie properties aur application security settings configure karo.
+        - Environment-specific settings development configuration se separate rakho.
+
+        **2. Environment Variables / Secrets Manager**
+        - Database credentials, JWT signing keys aur OAuth2 secrets securely store karo.
+        - Secrets source code ya Git repository mein commit mat karo.
+
+        **3. `WebSecurityConfig.java`**
+        - Production CORS policy aur CSRF protection configure karo.
+        - Cookie-based authentication ke saath CSRF ko blindly disable mat karo.
+
+        **4. Rate Limiting Configuration**
+        - Signup, login aur refresh endpoints par rate limits implement karo.
+        - Brute-force attempts aur abuse prevent karo.
+
+        **5. Database Migration Files**
+        - Production schema changes Flyway ya Liquibase se manage karo.
+        - Entity changes ko controlled database migrations ke through deploy karo.
+
+    ---
+
+    ## Step 12. Production Deployment
+
+        **1. Build Configuration (`pom.xml`)**
+        - Production build aur required dependencies verify karo.
+        - Vulnerable dependencies scan karo.
+
+        **2. Docker Configuration (`Dockerfile`, `.dockerignore`)**
+        - Application ka secure Docker image build karo.
+        - Unnecessary files aur secrets image mein include mat karo.
+
+        **3. Deployment Configuration**
+        - Application ko production environment mein deploy karo.
+        - HTTPS, environment variables, database connectivity aur health checks configure karo.
+
+        **4. Monitoring and Logging**
+        - Authentication failures, server errors aur unusual login activity monitor karo.
+        - Sensitive credentials aur tokens logs mein expose mat karo.
+
+        **5. Final Security Audit**
+        - Authentication, authorization, OAuth2, sessions, cookies, CSRF, CORS aur rate limiting verify karo.
+        - Production release se pehle integration aur security tests execute karo.
+
+
+
+Recommended Implementation Sequence
+    1. Foundation Setup
+    2. Signup and Login
+    3. JWT Service and JWT Request Filter
+    4. Session Management
+    5. Refresh Token and Logout
+    6. Exception Handling and Logging
+    7. Role and Permission Authorization
+    8. Method-Level Security and Post Ownership
+    9. Google OAuth2
+    10. Security Testing
+    11. Production Security Configuration
+    12. Production Deployment

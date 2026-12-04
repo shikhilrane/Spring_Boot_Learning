@@ -25,6 +25,7 @@ public class MyUserDetailsServiceImpl implements MyUserDetailsService {
     }
 
     // This method is for Custom Filter for authentication
+    @Override
     public User getUserById(Long userId){
         return userRepository
                 .findById(userId)
@@ -32,6 +33,7 @@ public class MyUserDetailsServiceImpl implements MyUserDetailsService {
     }
 
     // This method us for to get email id of user for OAuth2 in OAuth2SuccessHandler
+    @Override
     public User getUserByEmail(String email){
         return userRepository
                 .findByEmail(email)

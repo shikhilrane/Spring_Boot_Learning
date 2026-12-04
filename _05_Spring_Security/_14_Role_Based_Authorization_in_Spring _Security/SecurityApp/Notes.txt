@@ -43,3 +43,70 @@ Code Flow :
         2.
         for .requestMatchers(HttpMethod.GET,"/posts/**").permitAll()    // Permit all the GET request coming to /posts
             .requestMatchers(HttpMethod.POST, "/posts/**").hasAnyRole(Role.ADMIN.name(), Role.CREATOR.name())   // Permit only ADMIN or CREATOR to /posts
+
+
+
+
+Spring Security implementation flow :
+    1. User Entity - Create User entity and implement UserDetails with fields id, username, email, password, role and authorities
+    2. User Repository - Create UserRepository interface and extend it with JpaRepository<User, Long> and add method Optional<User> findByUsername(String username)
+    3. MyUserUserDetailsService - Create MyUserDetailsService interface and implement it with method UserDetailsService loadUserByUsername(String username)
+    4. MyUserUserDetailsServiceImpl - Create MyUserDetailsServiceImpl class and implement loadUserByUsername() method to fetch user from DB using UserRepository and return UserDetails object
+    5. WebSecurityConfig - Create WebSecurityConfig class and add @EnableWebSecurity annotation, create SecurityFilterChain Bean, AuthenticationManager Bean and PasswordEncoder Bean and disable CSRF and make sessionManagement STATELESS , add .requestMatchers() for public endpoints and .authenticated() for secured endpoints
+    6. Add JWT dependencies in pom.xml
+    7. JwtService - Create JwtService interface and implement methods to generate JWT token and extract userId from JWT token
+    8. JwtServiceImpl - Create JwtServiceImpl class and implement methods to generate JWT token using Jwts.builder()and get userId from JWT token using Jwts.parser() using claims
+    9. AuthController - Create AuthController class and add @RestController annotation, create /signup and /login endpoints to register and authenticate user
+    10. AuthService - Create AuthService interface and implement methods to register and authenticate user
+    11. AuthServiceImpl - Create AuthServiceImpl class and implement methods to register and authenticate user, use AuthenticationManager to authenticate user and generate JWT token using JwtService
+    12. JwtRequestFilter - Create JwtRequestFilter class and extend it with OncePerRequestFilter, override doFilterInternal() method to extract JWT token from request header, validate it and set authentication in SecurityContextHolder
+    13. Add JwtRequestFilter in SecurityFilterChain before UsernamePasswordAuthenticationFilter
+    14. LoggingFilter - Create LoggingFilter class and extend it with OncePerRequestFilter, override doFilterInternal() method to log incoming requests and outgoing responses
+    15. Add LoggingFilter in SecurityFilterChain before JwtRequestFilter because we want to log all requests and responses, including those that are rejected by JwtRequestFilter
+    16. Exception Handling - Create GlobalExceptionHandler class and add @ControllerAdvice annotation, create methods to handle AuthenticationException and JwtException and return appropriate response with HttpStatus.UNAUTHORIZED
+    17. Add HandlerExceptionResolver in JwtRequestFilter to handle JwtException before crossing DispatcherServlet because JwtException comes before crossing DispatcherServlet, so we can't handle it in GlobalExceptionHandler
+    18. In JwtServiceImpl, create a method to generate refresh token with longer expiration time and return it along with access token in loginUser() method of AuthServiceImpl
+    19. In AuthController, create a new endpoint /refresh to handle refresh token requests, extract the refresh token from cookies, validate it and generate a new access token (and possibly a new refresh token) and return it in the response body. also modify /login endpoint to return both access token and refresh token in the response body and set the refresh token in an HTTP-only cookie.
+    20. In application.properties, add a property env.deploy=production to set the secure flag for the refresh token cookie based on the environment (production or development).
+    21. In AuthServiceImpl, implement the refreshToken() method to validate the refresh token, extract the userId from it, fetch the user from the database, generate a new access token (and possibly a new refresh token) and return it in a LoginResponseDto.
+    22.OAuth2 implementation flow :
+        1. Add dependency to enable OAuth2 in our app :
+        2. Go to google cloud console : https://console.cloud.google.com/
+        3. Create OAuth2 client id and secret there
+        4. Create .yml file for configurations to configure oauth2 and add client id and secret in environment variables
+        5. Go to WebSecurityConfig and add OAuth2Login configuration to handle failure and success
+        6. Create OAuth2SuccessHandler class and extends it with SimpleUrlAuthenticationSuccessHandler, override onAuthenticationSuccess() method to get user's email from Google and check if that user exists in the database. If not, create and save a new user. Then create refresh and access tokens, store the refreshToken in cookie, create the url and access the AccessToken and redirect user to the frontend to /home.html
+    23. Create SessionService to manage user sessions, including generating new sessions, validating existing sessions, and logging out users.
+    24. Create Session entity to store user sessions in the database, including fields for userId, refreshToken, and lastUsedAt.
+    25. Create SessionRepository to interact with the database for session management, including methods to find sessions by user and refresh token.
+    26. Implement SessionServiceImpl to handle the logic for session management, including generating new sessions, validating sessions, and logging out users.
+    27. Update AuthServiceImpl to call SessionService methods during login  refresh token to manage user sessions effectively.
+    28. Create Role enum to define different user roles (e.g., USER, CREATOR, ADMIN) and use it in User entity to assign roles to users.
+    29. Update WebSecurityConfig to configure access control based on user roles, allowing only users with specific roles to access certain endpoints.
+    30. Also change the getAuthorities() method in User entity to return a collection of GrantedAuthority based on the user's roles, which will be used by Spring Security for authorization decisions.
+    31. Update JwtServiceImpl to include user roles in the JWT claims when generating access tokens, so that the roles can be used for authorization checks.
+    32. Update JwtRequestFilter to set the user's authorities in the SecurityContext based on the roles extracted from the JWT token, enabling role-based access control for secured endpoints.
+
+
+
+    File creation flow :
+        1. User Entity - to create user
+        2. User Repository - to store and fetch user from DB
+        3. MyUserUserDetailsService - to load user details from DB and to implement it with method UserDetailsService loadUserByUsername(String username)
+        4. MyUserUserDetailsServiceImpl - to implement loadUserByUsername() method to fetch user from DB using UserRepository and return UserDetails object
+        5. WebSecurityConfig - to configure security filter chain and authentication manager
+        6. JwtService - to generate and validate JWT token
+        7. JwtServiceImpl - to implement methods to generate and validate JWT token
+        8. AuthController - to handle signup and login requests
+        9. AuthService - to define methods for user registration and authentication
+        10. AuthServiceImpl - to implement methods for user registration and authentication
+        11. JwtRequestFilter - to filter incoming requests and validate JWT token
+        12. LoggingFilter - to log incoming requests and outgoing responses
+        13. GlobalExceptionHandler - to handle AuthenticationException and JwtException and return appropriate response with HttpStatus.UNAUTHORIZED
+        14. HandlerExceptionResolver - to handle JwtException before crossing DispatcherServlet because JwtException comes before crossing DispatcherServlet, so we can't handle it in GlobalExceptionHandler
+        15. OAuth2SuccessHandler - to handle success of OAuth2 login
+        16. SessionService - to manage user sessions, including generating new sessions, validating existing sessions, and logging out users.
+        17. Session Entity - to store user sessions in the database, including fields for user
+        18. SessionRepository - to interact with the database for session management, including methods to find sessions by user and refresh token.
+        19. SessionServiceImpl - to handle the logic for session management, including generating new sessions, validating sessions, and logging out users.
+        20. Role enum - to define different user roles (e.g., USER, CREATOR, ADMIN) and use it in User entity to assign roles to users.

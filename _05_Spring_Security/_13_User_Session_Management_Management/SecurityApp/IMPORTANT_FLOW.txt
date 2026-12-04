@@ -37,40 +37,84 @@
     2. LOGIN FLOW (JWT Token Generation)
     ------------------------------------
         Flow :
-                Client
-                  ↓
-                AuthController
-                  ↓
-                AuthService
-                  ↓
-                AuthServiceImpl
-                  ↓
-                AuthenticationManager
-                  ↓
-                MyUserDetailsService
-                  ↓
-                JwtService
-                  ↓
-                Response (Access Token + Refresh Token)
+                                                1. Authentication Check :
+                                                        Client
+                                                                ↓
+                                                        AuthController  (signup API)
+                                                                ↓
+                                                        AuthService
+                                                                ↓
+                                                        AuthServiceImpl
+                                                                ↓
+                                                        AuthenticationManager
+                                                                ↓ delegates to implementation class of AuthenticationManager
+                                                        ProviderManager (Authentication authentication())
+                                                                ↓ delegates to
+                                                        AuthenticationProvider (DaoAuthenticationProvider here)
+                                                                ↓ delegates to
+                                                        UserDetailsService (loadUserByUsername())
+                                                                ↓ delegates to implementation class of UserDetailsService
+                                                        MyUserDetailsService
+                                                                ↓ delegates to implementation class of MyUserDetailsService
+                                                        MyUserDetailsServiceImpl (loads user from DB by using loadUserByUsername())
+                                                                ↓ loads user from DB by using
+                                                        UserRepository
+                                                                ↓
+                                                        Database
+                                                                ↓
+                        -----------------------------------------------------------------------------
+                        ↓                                                                           ↓
+               2.1. Authentication Fails :                                             2.2. Authentication Successful :
+               Login failed                                                                     AuthServiceImpl
+                                                                                                        ↓ calls
+                                                                                                JwtService
+                                                                                                        ↓ generates
+                                                                                                Access Token + Refresh Token
+                                                                                                        ↓ returns tokens to
+                                                                                                AuthController
+                                                                                                        ↓ returns response to
+                                                                                                Client
+
 
         File to File Explanation:
             1. AuthController
-                /login API is called by the client.
+                Receives the login request from the client.
             2. AuthService
-                loginUser() method is called.
+                Calls the loginUser() method.
             3. AuthServiceImpl
-                Authenticates the user.
+                Sends the authentication request to AuthenticationManager.
             4. AuthenticationManager
-                Handles authentication using Spring Security.
-            5. MyUserDetailsService
-                loadUserByUsername() loads user details from the database.
-            6. JwtService
-                Generates:
+                Passes the request to its implementation, ProviderManager.
+            5. ProviderManager
+                Passes the request to AuthenticationProvider.
+            6. AuthenticationProvider (DaoAuthenticationProvider)
+                Uses UserDetailsService to load the user details
+                and checks the submitted password.
+            7. UserDetailsService
+                Defines the loadUserByUsername() method.
+                MyUserDetailsService provides its implementation.
+            8. MyUserDetailsService
+                Passes the request to MyUserDetailsServiceImpl.
+            9. MyUserDetailsServiceImpl
+                Uses UserRepository to get the user details.
+            10. UserRepository
+                Fetches the user record from the database.
+            11. Database
+                Returns the user record to UserRepository.
+            12. Authentication Fails
+                If the credentials are invalid, login fails.
+            13. Authentication Successful
+                If the credentials are valid, the authentication result
+                is returned to AuthServiceImpl.
+            14. JwtService
+                AuthServiceImpl calls JwtService to generate:
                 - Access Token
                 - Refresh Token
-            7. Response
-                Access Token → returned in the response body
-                Refresh Token → stored in the browser cookie
+            15. AuthController
+                Returns the token response to the client.
+            16. Client
+                Access Token → received in the response body
+                Refresh Token → received in the browser cookie
 
 
 
@@ -108,58 +152,45 @@
             7. Response
                 Returns a new Access Token to the client.
 
-
-
-    4. PROTECTED API FLOW (JWT VALIDATION)
-    --------------------------------------
-        Example API: /posts/{getUserById}
-
-        Flow:
-            Client Request
+    4. OAUTH2 FLOW
+    ---------------------
+    Flow of Program :
+        Client (Browser)
               ↓
-            Security Filter Chain
+        GET /oauth2/authorization/google
               ↓
-            LoggingFilter
+        WebSecurityConfig
+        (SecurityFilterChain me oauth2Login enabled)
               ↓
-            JwtRequestFilter
+        Spring OAuth2 Internal Filters
+        (OAuth2LoginAuthenticationFilter etc.)
               ↓
-            JwtService
+        Google Login Page
               ↓
-            SecurityContext
+        GET /login/oauth2/code/google
               ↓
-            Controller
+        Spring OAuth2 Authentication Complete
               ↓
-            Service
+        OAuth2SuccessHandler
+        (com.shikhilrane.shikhil.SecurityApp.handlers)
               ↓
-            Repository
+        MyUserDetailsServiceImpl
+        (getUserByEmail → check user in DB)
               ↓
-            Database
-
-
-        File to File Explanation:
-            1. WebSecurityConfig
-                Defines SecurityFilterChain configuration.
-            2. LoggingFilter
-                Logs incoming requests.
-            3. JwtRequestFilter
-                Steps performed:
-                    1. Extract JWT token
-                    2. Validate the token
-                    3. Load user details
-                    4. Set authentication in SecurityContext
-            4. JwtService
-                validateToken()
-                getUserIdFromToken()
-            5. MyUserDetailsService
-                Loads user information from the database.
-            6. SecurityContextHolder
-                Stores authenticated user details.
-            7. PostController
-                Handles the API request.
-            8. PostService
-                Contains business logic.
-            9. PostRepository
-                Interacts with the database.
+        UserRepository
+        (findByEmail / save user)
+              ↓
+        Back to OAuth2SuccessHandler
+              ↓
+        JwtService
+        (generateAccessToken / generateRefreshToken)
+              ↓
+        Cookie added in Response
+        (refreshToken)
+              ↓
+        Redirect → /home.html?token=accessToken
+              ↓
+        Client (Browser)
 
 
 

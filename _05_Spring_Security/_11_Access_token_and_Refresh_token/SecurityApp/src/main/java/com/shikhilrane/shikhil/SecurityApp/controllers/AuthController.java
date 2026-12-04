@@ -47,13 +47,14 @@ public class AuthController {
 
     @PostMapping("/refresh")
     public ResponseEntity<LoginResponseDto> refresh(HttpServletRequest httpServletRequest){
-        Cookie[] cookies = httpServletRequest.getCookies();
+        Cookie[] cookies = httpServletRequest.getCookies();     // Browser/Postman se aaye cookies retrieve karta hai
         String getFirstRefreshTokenFromArray = Arrays.stream(cookies)
-                .filter(c -> "refreshToken".equals(c.getName()))
+                .filter(c -> "refreshToken".equals(c.getName()))    // refreshToken naam ki cookie find karta hai
                 .findFirst()
-                .map(c-> c.getValue())
-                .orElseThrow(() -> new AuthenticationServiceException("Refresh Token not found inside the cookie"));
+                .map(c-> c.getValue())                  // Cookie se refresh token ki value nikalta hai
+                .orElseThrow(() -> new AuthenticationServiceException("Refresh Token not found inside the cookie"));// Cookie nahi mili toh exception throw karta hai
         LoginResponseDto loginResponseDto = authService.refreshToken(getFirstRefreshTokenFromArray);
+        // Refresh token validate karke naya access token (aur service ke implementation ke hisaab se refresh token) generate karta hai
         return ResponseEntity.ok(loginResponseDto);
     }
 }
